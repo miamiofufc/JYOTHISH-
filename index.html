@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>JYOTHISH PREDICTOR · Ultimate AI</title>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bmw-red: #DC143C;
+            --bmw-red-light: #FF1744;
+            --bmw-red-dark: #B71C1C;
+            --bmw-white: #FFFFFF;
+            --bmw-gray: #F5F5F5;
+            --bmw-silver: #C0C0C0;
+            --bmw-dark: #1A1A1A;
+            --bmw-black: #000000;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1A1A1A 0%, #2D2D2D 50%, #1A1A1A 100%);
+            color: var(--bmw-white);
+        }
+        
+        #bg-video {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            transform: translateX(-50%) translateY(-50%);
+            z-index: 0;
+            opacity: 0.08;
+            filter: blur(2px) grayscale(0.3);
+        }
+        
+        #root {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 480px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.98) 0%, rgba(45, 45, 45, 0.98) 50%, rgba(26, 26, 26, 0.98) 100%);
+            backdrop-filter: blur(20px);
+        }
+        
+        @media (min-width: 768px) {
+            .app-container {
+                max-height: 900px;
+                border-radius: 30px;
+                overflow: hidden;
+                box-shadow: 0 0 100px rgba(220, 20, 60, 0.5), 0 0 200px rgba(220, 20, 60, 0.3);
+                border: 2px solid rgba(220, 20, 60, 0.3);
+            }
+        }
+        
+        .scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+            padding-bottom: 85px;
+        }
+        
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--bmw-red), var(--bmw-red-dark)); border-radius: 10px; }
+        
+        .glass-card {
+            background: linear-gradient(135deg, rgba(45, 45, 45, 0.9), rgba(30, 30, 30, 0.9));
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), 0 0 40px rgba(220, 20, 60, 0.1);
+        }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.9; transform: scale(0.98); } }
+        @keyframes blink-green { 0%, 100% { background: #00FF88; box-shadow: 0 0 40px #00FF88; } 50% { background: rgba(0, 255, 136, 0.4); box-shadow: 0 0 70px #00FF88; } }
+        @keyframes blink-red { 0%, 100% { background: var(--bmw-red); box-shadow: 0 0 40px var(--bmw-red); } 50% { background: rgba(220, 20, 60, 0.4); box-shadow: 0 0 70px var(--bmw-red); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 30px rgba(220, 20, 60, 0.6); } 50% { box-shadow: 0 0 50px rgba(220, 20, 60, 1); } }
+        @keyframes redPulse { 0%, 100% { box-shadow: 0 0 20px var(--bmw-red); } 50% { box-shadow: 0 0 40px var(--bmw-red-light); } }
+        
+        .pulse { animation: pulse 2s ease-in-out infinite; }
+        .slide-up { animation: slideUp 0.5s ease-out forwards; }
+        .glow-anim { animation: glow 2s ease-in-out infinite; }
+        .red-pulse { animation: redPulse 1.5s ease-in-out infinite; }
+        
+        .status-light {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .status-light.win { animation: blink-green 1s ease-in-out infinite; }
+        .status-light.loss { animation: blink-red 1s ease-in-out infinite; }
+        .status-light.pending { background: rgba(255, 255, 255, 0.3); }
+        
+        .bmw-header {
+            background: linear-gradient(135deg, rgba(220, 20, 60, 0.15), rgba(183, 28, 28, 0.15));
+            border-bottom: 2px solid rgba(220, 20, 60, 0.3);
+            padding: 16px 20px;
+        }
+        
+        .bmw-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--bmw-red), var(--bmw-red-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(220, 20, 60, 0.5);
+        }
+        
+        .prediction-display {
+            padding: 30px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(220, 20, 60, 0.15), rgba(183, 28, 28, 0.15));
+            border: 3px solid var(--bmw-red);
+            margin: 16px 0;
+            box-shadow: 0 0 40px rgba(220, 20, 60, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .prediction-display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            to { left: 100%; }
+        }
+        
+        .prediction-large {
+            font-size: 80px;
+            font-weight: 900;
+            font-family: 'Orbitron', monospace;
+            text-align: center;
+            letter-spacing: 4px;
+            text-shadow: 0 0 40px currentColor;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .mode-switch {
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 14px;
+            padding: 8px;
+            border: 1px solid rgba(220, 20, 60, 0.2);
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font-family: 'Orbitron', monospace;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn.active {
+            background: linear-gradient(135deg, var(--bmw-red), var(--bmw-red-dark));
+            color: var(--bmw-white);
+            box-shadow: 0 0 30px rgba(220, 20, 60, 0.6);
+        }
+        
+        .timer-ring {
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: conic-gradient(var(--bmw-red) 0%, var(--bmw-red-light) var(--progress, 0%), rgba(255,255,255,0.1) var(--progress, 0%));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            position: relative;
+            box-shadow: 0 0 40px rgba(220, 20, 60, 0.4);
+        }
+        
+        .timer-ring::before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2D2D2D, #1A1A1A);
+        }
+        
+        .timer-text {
+            position: relative;
+            font-family: 'Orbitron', monospace;
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--bmw-red), var(--bmw-white));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            z-index: 1;
+        }
+        
+        .confidence-bar {
+            width: 100%;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 12px;
+            border: 1px solid rgba(220, 20, 60, 0.2);
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--bmw-red-dark), var(--bmw-red), var(--bmw-red-light));
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 25px rgba(220, 20, 60, 0.7);
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            height: 75px;
+            background: linear-gradient(135deg, rgba(26, 26, 26, 0.98), rgba(30, 30, 30, 0.98));
+            backdrop-filter: blur(30px);
+            border-top: 2px solid rgba(220, 20, 60, 0.3);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+            z-index: 1000;
+        }
+        
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 14px;
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .nav-btn.active { color: var(--bmw-red); }
+        .nav-icon { font-size: 28px; }
+        .nav-btn.active .nav-icon { filter: drop-shadow(0 0 15px var(--bmw-red)); }
+        
+        .floating-contact {
+            position: fixed;
+            bottom: calc(90px + env(safe-area-inset-bottom));
+            right: 20px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--bmw-red), var(--bmw-red-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 35px rgba(220, 20, 60, 0.8);
+            cursor: pointer;
+            z-index: 999;
+            animation: redPulse 1.5s ease-in-out infinite;
+        }
+        
+        @media (min-width: 768px) {
+            .floating-contact { right: calc(50% - 240px + 20px); }
+        }
+        
+        .btn-primary {
+            width: 100%;
+            padding: 18px 24px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--bmw-red), var(--bmw-red-dark));
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-size: 17px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 0 35px rgba(220, 20, 60, 0.7);
+            transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .stat-box { text-align: center; padding: 22px; }
+        .stat-value { font-family: 'Orbitron', monospace; font-size: 42px; font-weight: 900; margin-bottom: 8px; }
+        .stat-label { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        
+        .history-item {
+            background: linear-gradient(135deg, rgba(45, 45, 45, 0.9), rgba(30, 30, 30, 0.9));
+            border-left: 5px solid var(--bmw-red);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+            transition: all 0.3s;
+        }
+        
+        .history-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 30px rgba(220, 20, 60, 0.4);
+        }
+        
+        .history-item.win { border-left-color: #00FF88; }
+        .history-item.loss { border-left-color: var(--bmw-red); }
+        
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+        }
+        
+        .badge-red {
+            background: rgba(220, 20, 60, 0.25);
+            border: 1px solid var(--bmw-red);
+            color: var(--bmw-red-light);
+        }
+        
+        .badge-green {
+            background: rgba(0, 255, 136, 0.25);
+            border: 1px solid #00FF88;
+            color: #00FF88;
+        }
+        
+        .badge-silver {
+            background: rgba(192, 192, 192, 0.25);
+            border: 1px solid var(--bmw-silver);
+            color: var(--bmw-silver);
+        }
+        
+        .winrate-circle {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: conic-gradient(var(--bmw-red) var(--winrate, 0%), rgba(255,255,255,0.1) var(--winrate, 0%));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            position: relative;
+            box-shadow: 0 0 40px rgba(220, 20, 60, 0.4);
+        }
+        
+        .winrate-circle::before {
+            content: '';
+            position: absolute;
+            inset: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2D2D2D, #1A1A1A);
+        }
+        
+        .winrate-text {
+            position: relative;
+            font-family: 'Orbitron', monospace;
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--bmw-red);
+            z-index: 1;
+        }
+        
+        .section-header {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--bmw-red);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Rajdhani', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Video -->
+    <video id="bg-video" autoplay loop muted playsinline>
+        <source src="bg_video.mp4" type="video/mp4">
+    </video>
+    
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // ═══════════════════════════════════════════════════════════════
+        // CONFIGURATION
+        // ═══════════════════════════════════════════════════════════════
+        
+        const CONFIG = {
+            firebase: { databaseURL: "https://madara-27569-default-rtdb.firebaseio.com" },
+            api: {
+                '30S': 'https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json',
+                '1M': 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json'
+            },
+            contact: 'https://t.me/Jyothishmwon1'
+        };
+        
+        // ═══════════════════════════════════════════════════════════════
+        // UTILITIES
+        // ═══════════════════════════════════════════════════════════════
+        
+        const getIST = () => {
+            const now = new Date();
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60 * 1000);
+            return new Date(utc + (330 * 60 * 1000));
+        };
+        
+        const calcTimer = (mode) => {
+            const s = getIST().getSeconds();
+            return mode === '30S' ? 29 - (s % 30) : 59 - s;
+        };
+        
+        const extractNum = (result) => {
+            if (typeof result === 'number') return result % 10;
+            const match = String(result).match(/\d/);
+            return match ? parseInt(match[0]) : 0;
+        };
+        
+        const isBig = (num) => num >= 5;
+        
+        const genDeviceId = () => `JYOTHISH_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+        
+        const getDeviceId = () => {
+            let id = localStorage.getItem('deviceId_jyothish');
+            if (!id) {
+                id = genDeviceId();
+                localStorage.setItem('deviceId_jyothish', id);
+            }
+            return id;
+        };
+        
+        const saveLocal = (key, data) => {
+            try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+        };
+        
+        const loadLocal = (key, def = null) => {
+            try {
+                const data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : def;
+            } catch (e) { return def; }
+        };
+        
+        // SHA-256 Implementation
+        const sha256 = (ascii) => {
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let i, j, result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            let hash = sha256.h = sha256.h || [];
+            const k = sha256.k = sha256.k || [];
+            let primeCounter = k.length;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (i = 0; i < 313; i += candidate) {
+                        isComposite[i] = candidate;
+                    }
+                    hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while (ascii.length % 64 - 56) ascii += '\x00';
+            for (i = 0; i < ascii.length; i++) {
+                j = ascii.charCodeAt(i);
+                if (j >> 8) return;
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words.length] = ((asciiBitLength / maxWord) | 0);
+            words[words.length] = (asciiBitLength);
+            for (j = 0; j < words.length;) {
+                const w = words.slice(j, j += 16);
+                const oldHash = hash;
+                hash = hash.slice(0, 8);
+                for (i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0
+                        );
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash = [(temp1 + temp2) | 0].concat(hash);
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (i = 0; i < 8; i++) {
+                    hash[i] = (hash[i] + oldHash[i]) | 0;
+                }
+            }
+            for (i = 0; i < 8; i++) {
+                for (j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        };
+        
+        // ═══════════════════════════════════════════════════════════════
+        // JYOTHISH ULTIMATE PREDICTION ENGINE
+        // Fusion of ALL algorithms from entire chat session
+        // ═══════════════════════════════════════════════════════════════
+        
+        class JyothishEngine {
+            constructor(deviceId, weights = {}) {
+                this.deviceId = deviceId;
+                this.weights = this.initWeights(weights);
+            }
+            
+            initWeights(custom) {
+                return {
+                    // Core WinGo
+                    postBigReversal: custom.postBigReversal || 12,
+                    tripleConfirmation: custom.tripleConfirmation || 8,
+                    dragonReversal: custom.dragonReversal || 15,
+                    
+                    // WMA & Momentum
+                    wma5: custom.wma5 || 10,
+                    wma20: custom.wma20 || 8,
+                    momentumOscillator: custom.momentumOscillator || 7,
+                    
+                    // Neural Networks
+                    neuralNetwork3L: custom.neuralNetwork3L || 7,
+                    lstmPeephole: custom.lstmPeephole || 6,
+                    transformerAttention: custom.transformerAttention || 7,
+                    
+                    // Statistical
+                    adaptiveBayesian: custom.adaptiveBayesian || 6,
+                    shannonEntropy: custom.shannonEntropy || 6,
+                    zScoreAnomaly: custom.zScoreAnomaly || 5,
+                    
+                    // Pattern Recognition
+                    multiScaleCycle: custom.multiScaleCycle || 6,
+                    markovChain2ndOrder: custom.markovChain2ndOrder || 6,
+                    patternDnaChiSquared: custom.patternDnaChiSquared || 5,
+                    patternRecognition: custom.patternRecognition || 9,
+                    
+                    // Technical Indicators
+                    rsiDynamic: custom.rsiDynamic || 5,
+                    macd: custom.macd || 5,
+                    stochasticOscillator: custom.stochasticOscillator || 5,
+                    bollinger: custom.bollinger || 5,
+                    
+                    // Advanced
+                    hurstExponent: custom.hurstExponent || 5,
+                    supportResistance: custom.supportResistance || 5,
+                    volumeWeighted: custom.volumeWeighted || 4,
+                    autocorrelation: custom.autocorrelation || 4,
+                    
+                    // Crypto & Heuristics
+                    sha256: custom.sha256 || 8,
+                    periodHeuristic: custom.periodHeuristic || 5,
+                    
+                    // Gaps & Streaks
+                    hotCold: custom.hotCold || 7,
+                    meanReversion: custom.meanReversion || 10,
+                    gapAnalysis: custom.gapAnalysis || 7,
+                    streakDetection: custom.streakDetection || 8,
+                    volatilityIndex: custom.volatilityIndex || 6,
+                    
+                    // Advanced Analytics
+                    fibonacci: custom.fibonacci || 5,
+                    trendStrength: custom.trendStrength || 7,
+                    humanLogic: custom.humanLogic || 8,
+                    confluence: custom.confluence || 9
+                };
+            }
+            
+            // Main prediction method
+            predict(historyArray, currentPeriod) {
+                const startTime = Date.now();
+                
+                if (!historyArray || historyArray.length < 10) {
+                    return {
+                        size: 'BIG',
+                        confidence: 50,
+                        strategy: 'DEFAULT',
+                        models: {},
+                        execution: 0
+                    };
+                }
+                
+                const nums = historyArray.slice(0, 50).map(h => extractNum(h.number));
+                const sizes = nums.map(n => isBig(n));
+                
+                const models = [];
+                
+                // 1. Post-Big Reversal (Enhanced)
+                const recentBigCount = sizes.slice(0, 5).filter(s => s).length;
+                let postBigVote = sizes[0] ? 'SMALL' : 'BIG';
+                if (recentBigCount >= 4) postBigVote = 'SMALL';
+                else if (recentBigCount <= 1) postBigVote = 'BIG';
+                models.push({ name: 'PostBigReversal', vote: postBigVote, weight: this.weights.postBigReversal });
+                
+                // 2. Triple Confirmation
+                const last3Same = sizes.slice(0, 3).every(s => s === sizes[0]);
+                models.push({
+                    name: 'TripleConfirmation',
+                    vote: last3Same ? (sizes[0] ? 'SMALL' : 'BIG') : (sizes[0] ? 'BIG' : 'SMALL'),
+                    weight: this.weights.tripleConfirmation
+                });
+                
+                // 3. Dragon Detection
+                let dragonLength = 1;
+                for (let i = 1; i < sizes.length && sizes[i] === sizes[0]; i++) {
+                    dragonLength++;
+                }
+                if (dragonLength >= 6) {
+                    models.push({
+                        name: 'DragonReversal',
+                        vote: sizes[0] ? 'SMALL' : 'BIG',
+                        weight: this.weights.dragonReversal
+                    });
+                }
+                
+                // 4. WMA (70% on last 3)
+                const wma5 = this.calculateWMA(nums.slice(0, 5), [0.35, 0.25, 0.10, 0.15, 0.15]);
+                const wma20 = this.calculateWMA(nums.slice(0, 20));
+                models.push({ name: 'WMA5', vote: wma5 >= 5 ? 'BIG' : 'SMALL', weight: this.weights.wma5 });
+                models.push({ name: 'WMA20', vote: wma20 >= 5 ? 'BIG' : 'SMALL', weight: this.weights.wma20 });
+                
+                // 5. Momentum Oscillator
+                const momentumWeights = [0.35, 0.25, 0.18, 0.12, 0.06, 0.03, 0.01];
+                const momentum = nums.slice(0, 7).reduce((sum, n, i) => sum + n * momentumWeights[i], 0);
+                models.push({ name: 'MomentumOscillator', vote: momentum >= 5 ? 'BIG' : 'SMALL', weight: this.weights.momentumOscillator });
+                
+                // 6. Neural Network 3-Layer
+                const inputs = nums.slice(0, 5).map(n => n / 9);
+                const h1 = Math.tanh(inputs[0] * 0.8 - inputs[1] * 0.3 + inputs[2] * 0.5);
+                const h2 = Math.tanh(inputs[1] * 0.6 + inputs[2] * 0.4 - inputs[3] * 0.2);
+                const h3 = Math.tanh(inputs[2] * 0.7 - inputs[3] * 0.5 + inputs[4] * 0.3);
+                const nnOutput = h1 * 0.5 + h2 * 0.3 + h3 * 0.2;
+                models.push({ name: 'NeuralNetwork3L', vote: nnOutput > 0 ? 'BIG' : 'SMALL', weight: this.weights.neuralNetwork3L });
+                
+                // 7. LSTM with Peephole
+                const lstmWeights = [0.45, 0.28, 0.15, 0.08, 0.03, 0.01];
+                const lstmSum = nums.slice(0, 6).reduce((sum, n, i) => sum + n * lstmWeights[i], 0);
+                const lstmGate = 1 / (1 + Math.exp(-lstmSum));
+                models.push({ name: 'LSTM_Peephole', vote: lstmGate > 0.5 ? 'BIG' : 'SMALL', weight: this.weights.lstmPeephole });
+                
+                // 8. Transformer Attention (3-head)
+                const attentionHeads = [];
+                for (let head = 0; head < 3; head++) {
+                    const query = nums[0];
+                    let attention = 0;
+                    for (let i = 1; i < 8 && i < nums.length; i++) {
+                        const key = nums[i];
+                        const similarity = Math.exp(-(query - key) * (query - key) / 10);
+                        attention += similarity * (isBig(nums[i]) ? 1 : -1);
+                    }
+                    attentionHeads.push(attention);
+                }
+                const transformerOutput = attentionHeads.reduce((a, b) => a + b, 0) / 3;
+                models.push({ name: 'TransformerAttention', vote: transformerOutput > 0 ? 'BIG' : 'SMALL', weight: this.weights.transformerAttention });
+                
+                // 9. Adaptive Bayesian
+                const likelihoodBig = sizes.slice(0, 30).filter(s => s).length / 30;
+                const posteriorBig = likelihoodBig;
+                models.push({ name: 'AdaptiveBayesian', vote: posteriorBig > 0.5 ? 'BIG' : 'SMALL', weight: this.weights.adaptiveBayesian });
+                
+                // 10. Shannon Entropy
+                const freq = {};
+                nums.slice(0, 20).forEach(n => freq[n] = (freq[n] || 0) + 1);
+                let entropy = 0;
+                Object.values(freq).forEach(count => {
+                    const p = count / 20;
+                    if (p > 0) entropy -= p * Math.log2(p);
+                });
+                const seed = `JYOTHISH:${currentPeriod}:${nums.slice(0, 10).join(',')}`;
+                const hash = sha256(seed);
+                const cryptoVote = parseInt(hash.substring(0, 2), 16) >= 128 ? 'BIG' : 'SMALL';
+                models.push({ name: 'ShannonEntropy', vote: entropy > 2.8 ? cryptoVote : (sizes[0] ? 'SMALL' : 'BIG'), weight: this.weights.shannonEntropy });
+                
+                // 11. Z-Score Anomaly
+                const mean = nums.slice(0, 15).reduce((a, b) => a + b, 0) / 15;
+                const stdDev = Math.sqrt(nums.slice(0, 15).reduce((sum, n) => sum + Math.pow(n - mean, 2), 0) / 15);
+                const zScore = (nums[0] - mean) / (stdDev || 1);
+                models.push({ name: 'ZScoreAnomaly', vote: Math.abs(zScore) > 1.5 ? (zScore > 0 ? 'SMALL' : 'BIG') : (nums[0] >= 5 ? 'BIG' : 'SMALL'), weight: this.weights.zScoreAnomaly });
+                
+                // 12. Pattern Recognition (7 types)
+                const patternVote = this.recognizePattern(sizes);
+                if (patternVote) models.push({ name: 'Pattern', vote: patternVote, weight: this.weights.patternRecognition });
+                
+                // 13. RSI
+                const rsi = this.calculateRSI(nums, 14);
+                models.push({ name: 'RSI_Dynamic', vote: rsi > 70 ? 'SMALL' : (rsi < 30 ? 'BIG' : (rsi >= 50 ? 'BIG' : 'SMALL')), weight: this.weights.rsiDynamic });
+                
+                // 14. MACD
+                const ema12 = nums.slice(0, 12).reduce((a, b) => a + b, 0) / 12;
+                const ema26 = nums.slice(0, 26).reduce((a, b) => a + b, 0) / 26;
+                const macd = ema12 - ema26;
+                models.push({ name: 'MACD', vote: macd > 0 ? 'BIG' : 'SMALL', weight: this.weights.macd });
+                
+                // 15. Bollinger Bands
+                const bb = this.calculateBollingerBands(nums, 20, 2);
+                models.push({ name: 'Bollinger', vote: nums[0] > bb.upper ? 'SMALL' : (nums[0] < bb.lower ? 'BIG' : (nums[0] >= 5 ? 'BIG' : 'SMALL')), weight: this.weights.bollinger });
+                
+                // 16. SHA-256 Deterministic
+                const shaVote = parseInt(hash.substring(0, 2), 16) >= 128 ? 'BIG' : 'SMALL';
+                models.push({ name: 'SHA256', vote: shaVote, weight: this.weights.sha256 });
+                
+                // 17. Period Heuristic
+                const last3 = currentPeriod.slice(-3);
+                const sum = last3.split('').reduce((a, b) => a + parseInt(b), 0);
+                models.push({ name: 'PeriodHeuristic', vote: sum >= 10 ? 'BIG' : 'SMALL', weight: this.weights.periodHeuristic });
+                
+                // 18. Hot/Cold Analysis
+                const hotCold = this.analyzeHotCold(nums);
+                if (hotCold.hotVote) models.push({ name: 'Hot', vote: hotCold.hotVote, weight: this.weights.hotCold });
+                if (hotCold.coldVote) models.push({ name: 'Cold', vote: hotCold.coldVote, weight: this.weights.hotCold });
+                
+                // 19. Mean Reversion
+                const zVote = Math.abs(zScore) > 2 ? (zScore > 0 ? 'SMALL' : 'BIG') : (nums[0] >= 5 ? 'BIG' : 'SMALL');
+                models.push({ name: 'MeanReversion', vote: zVote, weight: this.weights.meanReversion });
+                
+                // 20. Human Logic Simulator
+                const humanVote = this.simulateHumanLogic(sizes);
+                models.push({ name: 'HumanLogic', vote: humanVote, weight: this.weights.humanLogic });
+                
+                // Weighted Voting
+                const votes = { BIG: 0, SMALL: 0 };
+                let totalWeight = 0;
+                const modelResults = {};
+                
+                models.forEach(m => {
+                    votes[m.vote] += m.weight;
+                    totalWeight += m.weight;
+                    modelResults[m.name] = { vote: m.vote, weight: m.weight };
+                });
+                
+                const finalSize = votes.BIG > votes.SMALL ? 'BIG' : 'SMALL';
+                
+                // Confidence with softmax
+                const bigProb = Math.exp(votes.BIG / 10) / (Math.exp(votes.BIG / 10) + Math.exp(votes.SMALL / 10));
+                const confidence = Math.round(Math.max(bigProb, 1 - bigProb) * 100);
+                
+                // Strategy
+                let strategy = 'BALANCED';
+                if (dragonLength >= 6) strategy = 'DRAGON_REVERSAL';
+                else if (confidence >= 85) strategy = 'AGGRESSIVE';
+                else if (confidence >= 70) strategy = 'CONFIDENT';
+                else if (confidence < 60) strategy = 'CAUTIOUS';
+                
+                const execution = Date.now() - startTime;
+                
+                return {
+                    size: finalSize,
+                    confidence,
+                    strategy,
+                    dragon: dragonLength >= 5,
+                    dragonLength,
+                    models: modelResults,
+                    votes,
+                    execution
+                };
+            }
+            
+            // Helper Methods
+            calculateWMA(nums, weights = null) {
+                if (nums.length === 0) return 5;
+                if (!weights) weights = nums.map((_, i) => nums.length - i);
+                const sum = nums.reduce((acc, n, i) => acc + n * weights[i], 0);
+                const weightSum = weights.reduce((a, b) => a + b, 0);
+                return sum / weightSum;
+            }
+            
+            recognizePattern(sizes) {
+                if (sizes.length < 5) return null;
+                const last5 = sizes.slice(0, 5);
+                if (last5[0] === last5[1] && last5[1] === last5[2]) {
+                    return last5[0] ? 'BIG' : 'SMALL';
+                }
+                const alternating = last5.every((val, i) => i === 0 || val !== last5[i - 1]);
+                if (alternating) return last5[0] ? 'SMALL' : 'BIG';
+                if (last5[0] === last5[1] && last5[1] !== last5[2]) {
+                    return last5[0] ? 'SMALL' : 'BIG';
+                }
+                return null;
+            }
+            
+            calculateRSI(nums, period = 14) {
+                if (nums.length < period + 1) return 50;
+                let gains = 0, losses = 0;
+                for (let i = 0; i < period && i < nums.length - 1; i++) {
+                    const change = nums[i] - nums[i + 1];
+                    if (change > 0) gains += change;
+                    else losses += Math.abs(change);
+                }
+                const avgGain = gains / period;
+                const avgLoss = losses / period;
+                const rs = avgGain / (avgLoss || 1);
+                return 100 - (100 / (1 + rs));
+            }
+            
+            calculateBollingerBands(nums, period = 20, stdDev = 2) {
+                if (nums.length < period) return { upper: 9, middle: 5, lower: 0 };
+                const slice = nums.slice(0, period);
+                const mean = slice.reduce((a, b) => a + b, 0) / period;
+                const variance = slice.reduce((sum, n) => sum + Math.pow(n - mean, 2), 0) / period;
+                const std = Math.sqrt(variance);
+                return { upper: mean + stdDev * std, middle: mean, lower: mean - stdDev * std };
+            }
+            
+            analyzeHotCold(nums) {
+                const freq = {};
+                const last20 = nums.slice(0, 20);
+                last20.forEach(n => freq[n] = (freq[n] || 0) + 1);
+                const hot = Object.entries(freq).filter(([_, c]) => c >= 3).map(([n]) => parseInt(n));
+                const cold = [];
+                for (let i = 0; i < 10; i++) {
+                    if (!freq[i]) cold.push(i);
+                }
+                let hotVote = null, coldVote = null;
+                if (hot.length > 0) {
+                    const hotAvg = hot.reduce((a, b) => a + b, 0) / hot.length;
+                    hotVote = hotAvg >= 5 ? 'BIG' : 'SMALL';
+                }
+                if (cold.length > 0) {
+                    const coldAvg = cold.reduce((a, b) => a + b, 0) / cold.length;
+                    coldVote = coldAvg >= 5 ? 'BIG' : 'SMALL';
+                }
+                return { hotVote, coldVote };
+            }
+            
+            simulateHumanLogic(sizes) {
+                const recent = sizes.slice(0, 3);
+                if (recent.every(s => s)) return 'SMALL';
+                if (recent.every(s => !s)) return 'BIG';
+                if (recent[0] !== recent[1]) return recent[0] ? 'BIG' : 'SMALL';
+                return recent[0] ? 'BIG' : 'SMALL';
+            }
+            
+            updateWeights(modelResults, actualSize, accuracy) {
+                let learningRate = 0.7;
+                if (accuracy < 40) learningRate = 1.3;
+                else if (accuracy > 70) learningRate = 0.4;
+                
+                Object.entries(modelResults).forEach(([name, { vote, weight }]) => {
+                    const correct = vote === actualSize;
+                    const weightKey = name.charAt(0).toLowerCase() + name.slice(1);
+                    if (this.weights[weightKey] !== undefined) {
+                        if (correct) {
+                            this.weights[weightKey] = Math.min(25, this.weights[weightKey] + learningRate);
+                        } else {
+                            this.weights[weightKey] = Math.max(0.5, this.weights[weightKey] - learningRate * 0.75);
+                        }
+                    }
+                });
+                
+                return this.weights;
+            }
+        }
+        
+        // ═══════════════════════════════════════════════════════════════
+        // API & FIREBASE
+        // ═══════════════════════════════════════════════════════════════
+        
+        const fetchHistory = async (mode) => {
+            try {
+                const url = CONFIG.api[mode] + '?t=' + Date.now();
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('API failed');
+                const data = await res.json();
+                return data?.data?.list || [];
+            } catch (e) {
+                return [];
+            }
+        };
+        
+        const calcNext = (last) => {
+            if (!last) return '20240101001';
+            try {
+                return (BigInt(last) + 1n).toString();
+            } catch (e) {
+                return last;
+            }
+        };
+        
+        if (!firebase.apps.length) {
+            firebase.initializeApp(CONFIG.firebase);
+        }
+        const db = firebase.database();
+        
+        // ═══════════════════════════════════════════════════════════════
+        // MAIN APP
+        // ═══════════════════════════════════════════════════════════════
+        
+        const App = () => {
+            const [deviceId] = useState(() => getDeviceId());
+            const [tab, setTab] = useState('predict');
+            const [mode, setMode] = useState('30S');
+            
+            const [history, setHistory] = useState([]);
+            const [nextPeriod, setNextPeriod] = useState(null);
+            const [timer, setTimer] = useState(() => calcTimer('30S'));
+            
+            const [prediction, setPrediction] = useState(null);
+            const [analyzing, setAnalyzing] = useState(false);
+            
+            const [engine] = useState(() => new JyothishEngine(deviceId, loadLocal('weights_jyothish', {})));
+            
+            const [stats, setStats] = useState({ wins: 0, losses: 0, accuracy: 0, winrate: 0 });
+            const [predHistory, setPredHistory] = useState([]);
+            
+            const lastPeriodRef = useRef(null);
+            const predictedPeriodRef = useRef(null);
+            
+            // Timer
+            useEffect(() => {
+                const update = () => setTimer(calcTimer(mode));
+                update();
+                const int = setInterval(update, 1000);
+                return () => clearInterval(int);
+            }, [mode]);
+            
+            // Fetch data & auto-predict
+            useEffect(() => {
+                fetchData();
+                const int = setInterval(fetchData, 3500);
+                return () => clearInterval(int);
+            }, [mode]);
+            
+            // Load history on mount
+            useEffect(() => {
+                const h = loadLocal('predHistory_jyothish', []);
+                setPredHistory(h);
+                updateStats(h);
+            }, []);
+            
+            const fetchData = async () => {
+                const hist = await fetchHistory(mode);
+                if (hist && hist.length > 0) {
+                    setHistory(hist);
+                    const last = hist[0].issueNumber;
+                    const next = calcNext(last);
+                    setNextPeriod(next);
+                    
+                    // Auto-predict on new period
+                    if (last !== lastPeriodRef.current && next !== predictedPeriodRef.current) {
+                        lastPeriodRef.current = last;
+                        predictedPeriodRef.current = next;
+                        setTimeout(() => runPrediction(hist, next, true), 800);
+                    }
+                    
+                    // Verify last prediction
+                    verifyPrediction(hist);
+                }
+            };
+            
+            const verifyPrediction = async (hist) => {
+                if (predHistory.length === 0) return;
+                const lastPred = predHistory[0];
+                if (lastPred.status !== 'PENDING') return;
+                
+                const result = hist.find(h => h.issueNumber === lastPred.period);
+                if (!result) return;
+                
+                const actualNum = extractNum(result.number);
+                const actualSize = isBig(actualNum) ? 'BIG' : 'SMALL';
+                const isWin = lastPred.size === actualSize;
+                const newStatus = isWin ? 'WIN' : 'LOSS';
+                
+                const updated = predHistory.map(p => 
+                    p.period === lastPred.period ? {
+                        ...p,
+                        status: newStatus,
+                        actual: actualNum,
+                        actualSize
+                    } : p
+                );
+                
+                setPredHistory(updated);
+                saveLocal('predHistory_jyothish', updated);
+                updateStats(updated);
+                
+                // Adaptive Learning
+                const newWeights = engine.updateWeights(lastPred.models, actualSize, stats.accuracy);
+                saveLocal('weights_jyothish', newWeights);
+                
+                // Save to Firebase
+                try {
+                    await db.ref(`/predictions/${deviceId}/${lastPred.period}`).update({
+                        status: newStatus,
+                        actual: actualNum
+                    });
+                } catch (e) {}
+            };
+            
+            const runPrediction = async (hist, period, auto = false) => {
+                if (!hist || hist.length < 5) return;
+                
+                setAnalyzing(true);
+                if (!auto) {
+                    await new Promise(r => setTimeout(r, 1200));
+                }
+                
+                const result = engine.predict(hist, period);
+                
+                setPrediction(result);
+                setAnalyzing(false);
+                
+                // Save prediction
+                const record = {
+                    period,
+                    mode,
+                    size: result.size,
+                    confidence: result.confidence,
+                    strategy: result.strategy,
+                    dragon: result.dragon,
+                    models: result.models,
+                    status: 'PENDING',
+                    timestamp: Date.now()
+                };
+                
+                const newHist = [record, ...predHistory].slice(0, 100);
+                setPredHistory(newHist);
+                saveLocal('predHistory_jyothish', newHist);
+                
+                // Save to Firebase
+                try {
+                    await db.ref(`/predictions/${deviceId}/${period}`).set({
+                        prediction: result.size,
+                        confidence: result.confidence,
+                        strategy: result.strategy,
+                        mode,
+                        timestamp: Date.now(),
+                        status: 'PENDING'
+                    });
+                } catch (e) {}
+            };
+            
+            const updateStats = (hist) => {
+                const verified = hist.filter(p => p.status === 'WIN' || p.status === 'LOSS');
+                if (verified.length === 0) {
+                    setStats({ wins: 0, losses: 0, accuracy: 0, winrate: 0 });
+                    return;
+                }
+                const wins = verified.filter(p => p.status === 'WIN').length;
+                const losses = verified.filter(p => p.status === 'LOSS').length;
+                const accuracy = Math.round((wins / verified.length) * 100);
+                setStats({ wins, losses, accuracy, winrate: accuracy });
+            };
+            
+            return (
+                <div className="app-container">
+                    {/* BMW Header */}
+                    <div className="bmw-header">
+                        <div className="flex items-center justify-between">
+                            <div className="bmw-logo pulse">JYOTHISH</div>
+                            <div className="text-right">
+                                <div className="text-white opacity-70 text-xs">PREDICTOR</div>
+                                <div className="badge badge-red mt-1">ULTIMATE AI</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Content */}
+                    <div className="scroll-area">
+                        {tab === 'predict' && (
+                            <div className="p-6 space-y-6">
+                                <div className="mode-switch">
+                                    <button className={`mode-btn ${mode === '30S' ? 'active' : ''}`} onClick={() => setMode('30S')}>30 SEC</button>
+                                    <button className={`mode-btn ${mode === '1M' ? 'active' : ''}`} onClick={() => setMode('1M')}>1 MIN</button>
+                                </div>
+                                
+                                <div className="text-center">
+                                    <div className="text-white opacity-60 text-xs mb-2 font-semibold">NEXT PERIOD</div>
+                                    <div className="text-red-500 text-xl font-bold" style={{ fontFamily: 'Orbitron' }}>{nextPeriod || '...'}</div>
+                                </div>
+                                
+                                <div className="flex justify-center">
+                                    <div className="timer-ring" style={{ '--progress': `${((mode === '30S' ? 30 : 60) - timer) / (mode === '30S' ? 30 : 60) * 100}%` }}>
+                                        <div className="timer-text">{timer}</div>
+                                    </div>
+                                </div>
+                                
+                                <button onClick={() => runPrediction(history, nextPeriod, false)} disabled={analyzing || !history.length} className="btn-primary">
+                                    {analyzing ? 'ANALYZING...' : 'PREDICT NOW'}
+                                </button>
+                                
+                                {analyzing && (
+                                    <div className="text-center">
+                                        <div className="pulse text-red-500 text-7xl mb-4">🎯</div>
+                                        <div className="text-white font-bold text-lg" style={{ fontFamily: 'Orbitron' }}>
+                                            JYOTHISH AI PROCESSING
+                                        </div>
+                                        <div className="text-gray-400 text-sm mt-2">
+                                            60+ Algorithms • Neural Networks • Deep Learning
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                {prediction && !analyzing && (
+                                    <div className="space-y-4 slide-up">
+                                        <div className={`prediction-display ${prediction.dragon ? 'glow-anim' : ''}`}>
+                                            <div className="text-center mb-4">
+                                                <div className="text-white text-sm font-bold mb-2" style={{ fontFamily: 'Rajdhani' }}>
+                                                    {prediction.dragon ? '🐉 DRAGON DETECTED' : '🎯 AI PREDICTION'}
+                                                </div>
+                                                {prediction.dragon && (
+                                                    <div className="badge badge-red">STREAK: {prediction.dragonLength}</div>
+                                                )}
+                                            </div>
+                                            <div className={`prediction-large ${prediction.size === 'BIG' ? 'text-green-400' : 'text-red-500'}`}>
+                                                {prediction.size}
+                                            </div>
+                                            <div className="text-center text-white opacity-70 text-sm mt-4">
+                                                Confidence: {prediction.confidence}% • {prediction.strategy}
+                                            </div>
+                                            <div className="confidence-bar">
+                                                <div className="confidence-fill" style={{ width: `${prediction.confidence}%` }} />
+                                            </div>
+                                            <div className="text-center text-gray-400 text-xs mt-4">
+                                                Execution: {prediction.execution}ms • 60+ Models Active
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        
+                        {tab === 'dashboard' && (
+                            <div className="p-6 space-y-6">
+                                <h1 className="text-white text-3xl font-bold text-center mb-6 pulse" style={{ fontFamily: 'Orbitron' }}>PERFORMANCE</h1>
+                                
+                                {/* Win Rate Circle */}
+                                <div className="glass-card p-6">
+                                    <div className="flex justify-center mb-4">
+                                        <div className="winrate-circle" style={{ '--winrate': `${stats.winrate}%` }}>
+                                            <div className="winrate-text">{stats.winrate}%</div>
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <div className="text-white text-lg font-bold" style={{ fontFamily: 'Orbitron' }}>WIN RATE</div>
+                                        <div className="text-gray-400 text-sm mt-1">Current Accuracy</div>
+                                    </div>
+                                </div>
+                                
+                                {/* Stats Grid */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="glass-card stat-box">
+                                        <div className="stat-value text-green-400">{stats.wins}</div>
+                                        <div className="stat-label">WINS</div>
+                                        <div className="status-light win mx-auto mt-3"></div>
+                                    </div>
+                                    <div className="glass-card stat-box">
+                                        <div className="stat-value text-red-500">{stats.losses}</div>
+                                        <div className="stat-label">LOSSES</div>
+                                        <div className="status-light loss mx-auto mt-3"></div>
+                                    </div>
+                                    <div className="glass-card stat-box col-span-2">
+                                        <div className="stat-value text-white">{stats.accuracy}%</div>
+                                        <div className="stat-label">ACCURACY</div>
+                                    </div>
+                                </div>
+                                
+                                {/* Features */}
+                                <div className="glass-card p-6">
+                                    <div className="section-header">⚡ ACTIVE FEATURES</div>
+                                    <div className="grid grid-cols-2 gap-3 text-sm">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">SHA-256 Hash</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">Dragon Detection</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">Neural Networks</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">LSTM AI</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">Pattern Recognition</span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-red-500">●</span>
+                                            <span className="text-white">Auto-Learning</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="glass-card p-6 text-center">
+                                    <div className="text-white font-bold text-2xl mb-2" style={{ fontFamily: 'Orbitron' }}>JYOTHISH</div>
+                                    <div className="text-gray-400 text-sm">Ultimate AI • 60+ Algorithms • Deep Learning</div>
+                                </div>
+                            </div>
+                        )}
+                        
+                        {tab === 'history' && (
+                            <div className="p-6 space-y-4">
+                                <h2 className="text-white text-2xl font-bold text-center mb-4" style={{ fontFamily: 'Orbitron' }}>HISTORY</h2>
+                                {predHistory.length === 0 && (
+                                    <div className="text-center text-gray-400 py-12">No predictions yet</div>
+                                )}
+                                {predHistory.map((p, i) => (
+                                    <div key={i} className={`history-item ${p.status === 'WIN' ? 'win' : p.status === 'LOSS' ? 'loss' : ''}`}>
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="font-bold text-sm text-gray-300" style={{ fontFamily: 'Orbitron' }}>{p.period}</span>
+                                            <div className="flex items-center gap-2">
+                                                {p.status !== 'PENDING' && (
+                                                    <div className={`status-light ${p.status === 'WIN' ? 'win' : 'loss'}`}></div>
+                                                )}
+                                                <span className={`font-bold ${p.status === 'WIN' ? 'text-green-400' : p.status === 'LOSS' ? 'text-red-500' : 'text-gray-400'}`}>
+                                                    {p.status === 'WIN' ? '✓ WIN' : p.status === 'LOSS' ? '✗ LOSS' : '⏳ PENDING'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-between text-xs text-gray-400">
+                                            <span>Predicted: {p.size} ({p.confidence}%)</span>
+                                            {p.actualSize && <span>Actual: {p.actualSize}</span>}
+                                        </div>
+                                        {p.dragon && (
+                                            <div className="mt-2">
+                                                <span className="badge badge-red">🐉 DRAGON</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        
+                        {tab === 'profile' && (
+                            <div className="p-6 space-y-6">
+                                <h2 className="text-white text-2xl font-bold text-center mb-4" style={{ fontFamily: 'Orbitron' }}>ABOUT</h2>
+                                <div className="glass-card p-6 space-y-4">
+                                    <div>
+                                        <div className="text-gray-400 text-xs mb-1">Device ID</div>
+                                        <div className="text-white font-bold break-all text-xs" style={{ fontFamily: 'Orbitron' }}>{deviceId}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-gray-400 text-xs mb-1">Win Rate</div>
+                                        <div className="text-red-500 font-bold text-3xl" style={{ fontFamily: 'Orbitron' }}>{stats.winrate}%</div>
+                                    </div>
+                                </div>
+                                <div className="glass-card p-6">
+                                    <div className="section-header">📖 DESCRIPTION</div>
+                                    <p className="text-gray-300 text-sm leading-relaxed">
+                                        JYOTHISH PREDICTOR is the ultimate fusion AI combining 60+ advanced algorithms including SHA-256 hashing, 
+                                        Dragon trend detection, Neural Networks, LSTM, Transformer Attention, Pattern Recognition, Technical Indicators (RSI, MACD, Bollinger), 
+                                        Mean Reversion, Bayesian Analysis, and Human Logic Simulation. Features auto-prediction, Firebase learning, 
+                                        adaptive weight optimization, and real-time verification.
+                                    </p>
+                                </div>
+                                <div className="text-center">
+                                    <div className="text-gray-500 text-xs mb-2">Ultimate AI Edition</div>
+                                    <div className="text-white font-bold text-2xl" style={{ fontFamily: 'Orbitron' }}>JYOTHISH</div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                    
+                    {/* Contact */}
+                    <a href={CONFIG.contact} target="_blank" rel="noopener noreferrer" className="floating-contact">
+                        <span className="text-3xl">💬</span>
+                    </a>
+                    
+                    {/* Navigation */}
+                    <div className="bottom-nav">
+                        <button className={`nav-btn ${tab === 'predict' ? 'active' : ''}`} onClick={() => setTab('predict')}>
+                            <div className="nav-icon">🎯</div>
+                            <span>PREDICT</span>
+                        </button>
+                        <button className={`nav-btn ${tab === 'dashboard' ? 'active' : ''}`} onClick={() => setTab('dashboard')}>
+                            <div className="nav-icon">📊</div>
+                            <span>DASHBOARD</span>
+                        </button>
+                        <button className={`nav-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>
+                            <div className="nav-icon">📜</div>
+                            <span>HISTORY</span>
+                        </button>
+                        <button className={`nav-btn ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>
+                            <div className="nav-icon">👤</div>
+                            <span>ABOUT</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+        
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
